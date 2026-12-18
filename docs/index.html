@@ -66,4 +66,27 @@ $('br').innerHTML='<option value="">All brands</option>'+[...new Set(D.map(r=>r.
 chips('lc','l','location');chips('kc','k','keyword');render()});
 fetch('config.json?t='+Date.now()).then(r=>r.json()).then(c=>{$('sl').textContent=c.limit;$('ss').textContent=c.schedule_ist.join(', ');
 const pills=a=>a.map(x=>`<span class="pill">${esc(x)}</span>`).join('');$('sk').innerHTML=pills(c.keywords);$('sc').innerHTML=pills(c.locations.map(l=>l.name))});
+const W="https://blinkit-settings.kumargaurang27.workers.dev";
+document.querySelector('[data-t="s"]').textContent='New search';
+$('tok').parentElement.querySelector('.fl').style.display='none';$('tok').style.display='none';
+$('save').style.display='none';$('run').textContent='▶ Run crawl';
+const DL=document.querySelector('header a.btn');
+function show(j,id){D=j.rows;S.l.clear();S.k.clear();
+$('ran').textContent=(D.length?'Your search · ':'No ads found · ')+new Date(j.ran_at).toLocaleString()+' · bookmark this page to revisit';
+$('br').innerHTML='<option value="">All brands</option>'+[...new Set(D.map(r=>r.brand))].sort().map(x=>`<option>${esc(x)}</option>`).join('');
+chips('lc','l','location');chips('kc','k','keyword');render();DL.href=`data/jobs/${id}.xlsx`}
+async function poll(id,n=0){
+try{const r=await fetch(`data/jobs/${id}.json?t=`+Date.now());if(r.ok){show(await r.json(),id);return}}catch(e){}
+if(n>56){$('ran').textContent='Still working… refresh this page in a few minutes';return}
+$('ran').textContent='⏳ Crawling… takes about 3–5 minutes. Keep this page open or bookmark it.';
+setTimeout(()=>poll(id,n+1),15000)}
+$('run').onclick=async()=>{const locs=LALL.filter(l=>LS.has(l.name)),kws=KALL.filter(k=>KS.has(k));
+if(!locs.length||!kws.length)return say('Pick at least 1 keyword and 1 location');
+say('Starting…');
+try{const r=await fetch(W+'/go',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({config:{limit:+$('lim').value||50,keywords:kws,locations:locs}})});
+const j=await r.json().catch(()=>({}));
+if(!r.ok)return say(j.error||'Failed');
+say('');location.hash=j.job;D=[];render();document.querySelector('[data-t="r"]').click();poll(j.job)}catch(e){say('Network error')}};
+const JID=location.hash.slice(1);
+if(/^[a-f0-9]{12}$/.test(JID))setTimeout(()=>poll(JID),2500);
 </script></body></html>
