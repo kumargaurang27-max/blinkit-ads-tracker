@@ -1,0 +1,58 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Blinkit Ads Tracker</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#f6f8f4;--card:#fff;--tx:#17211a;--mu:#657068;--ac:#0c831f;--bd:#e1e7dd}
+@media(prefers-color-scheme:dark){:root{--bg:#101612;--card:#18211b;--tx:#e8efe9;--mu:#92a095;--bd:#27332a}}
+*{box-sizing:border-box}body{margin:0;font:15px system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+header{background:var(--ac);color:#fff;padding:18px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+h1{margin:0;font-size:20px}main{max-width:1100px;margin:auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.kpi b{font-size:26px;display:block}.kpi span{color:var(--mu);font-size:13px}
+button,.btn,input,select,textarea{font:inherit;border-radius:8px;border:1px solid var(--bd);padding:8px 12px;background:var(--card);color:var(--tx)}
+button,.btn{background:var(--ac);color:#fff;border:0;cursor:pointer;text-decoration:none;display:inline-block}button.g,.btn.g{background:transparent;color:#fff;border:1px solid #fff8}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.bar input,.bar select{flex:1;min-width:130px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--bd);white-space:nowrap}td.t{white-space:normal;min-width:220px}th{color:var(--mu);font-size:12px;text-transform:uppercase}
+.tabs button{background:transparent;color:var(--tx);border:1px solid var(--bd)}.tabs button.on{background:var(--ac);color:#fff}
+label{display:block;margin:10px 0 4px;color:var(--mu);font-size:13px}textarea{width:100%;min-height:110px;font-family:monospace}.hide{display:none}#msg{color:var(--mu);margin-left:8px}
+</style></head><body>
+<header><div><h1>🛒 Blinkit Ads Tracker</h1><small id="ran">Loading…</small></div>
+<a class="btn g" href="data/blinkit_ads.xlsx" download>⬇ Download Excel</a></header>
+<main>
+<div class="bar tabs"><button class="on" data-t="r">Results</button><button data-t="s">Settings &amp; Run</button></div>
+<section id="r"><div class="card kpis"><div class="kpi"><b id="k1">0</b><span>Ad listings</span></div><div class="kpi"><b id="k2">0</b><span>Brands</span></div><div class="kpi"><b id="k3">0</b><span>Locations</span></div><div class="kpi"><b id="k4">–</b><span>Top advertiser</span></div></div>
+<div class="card"><div class="bar"><input id="q" placeholder="Search brand or product…"><select id="loc"><option value="">All locations</option></select><select id="br"><option value="">All brands</option></select></div>
+<div class="tw"><table><thead><tr><th>Location</th><th>Keyword</th><th>#</th><th>Brand</th><th>Title</th><th>Price</th><th>Pack</th></tr></thead><tbody id="tb"></tbody></table></div></div></section>
+<section id="s" class="hide"><div class="card"><b>Crawl settings</b>
+<label>Listings per location (limit)</label><input id="lim" type="number" min="1">
+<label>Keywords (one per line)</label><textarea id="kw"></textarea>
+<label>Daily run times, IST (comma separated, e.g. 09:00, 21:00)</label><input id="sc" style="width:100%">
+<label>Locations (JSON: name, lat, lon)</label><textarea id="lc"></textarea>
+<label>GitHub token (owner only; stays in this browser)</label><input id="tok" type="password" style="width:100%">
+<p><button id="save">Save settings</button> <button id="run">▶ Run now</button><span id="msg"></span></p>
+<small style="color:var(--mu)">Scheduled runs happen on GitHub's servers, even when your computer is off. Anyone can view results; only a token holder can change settings.</small></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);let D=[],C={};
+const owner=location.hostname.split('.')[0],repo=location.pathname.split('/')[1]||'';
+const api=`https://api.github.com/repos/${owner}/${repo}`;
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x==b));$('r').classList.toggle('hide',b.dataset.t!='r');$('s').classList.toggle('hide',b.dataset.t!='s')});
+try{$('tok').value=localStorage.getItem('tok')||''}catch(e){}
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function fill(sel,vals,all){const v=sel.value;sel.innerHTML=`<option value="">${all}</option>`+[...new Set(vals)].sort().map(x=>`<option>${esc(x)}</option>`).join('');sel.value=v}
+function render(){const q=$('q').value.toLowerCase(),l=$('loc').value,b=$('br').value;
+const f=D.filter(r=>(!l||r.location==l)&&(!b||r.brand==b)&&(!q||(r.title+r.brand).toLowerCase().includes(q)));
+$('tb').innerHTML=f.map(r=>`<tr><td>${esc(r.location)}</td><td>${esc(r.keyword)}</td><td>${r.position}</td><td><b>${esc(r.brand)}</b></td><td class="t">${esc(r.title)}</td><td>${esc(r.price)}</td><td>${esc(r.pack)}</td></tr>`).join('')||'<tr><td colspan=7>No data yet — run a crawl from Settings.</td></tr>';
+const cnt={};f.forEach(r=>cnt[r.brand]=(cnt[r.brand]||0)+1);const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
+$('k1').textContent=f.length;$('k2').textContent=Object.keys(cnt).length;$('k3').textContent=new Set(f.map(r=>r.location)).size;$('k4').textContent=top?top[0]:'–'}
+['q','loc','br'].forEach(i=>$(i).oninput=render);
+fetch('data/latest.json?t='+Date.now()).then(r=>r.json()).then(j=>{D=j.rows;$('ran').textContent=j.ran_at?'Last crawl: '+new Date(j.ran_at).toLocaleString():'No crawl yet';fill($('loc'),D.map(r=>r.location),'All locations');fill($('br'),D.map(r=>r.brand),'All brands');render()});
+fetch('config.json?t='+Date.now()).then(r=>r.json()).then(c=>{C=c;$('lim').value=c.limit;$('kw').value=c.keywords.join('\n');$('sc').value=c.schedule_ist.join(', ');$('lc').value=JSON.stringify(c.locations,null,1)});
+const H=()=>({Authorization:'Bearer '+$('tok').value.trim(),Accept:'application/vnd.github+json'});
+const say=t=>$('msg').textContent=t;
+$('save').onclick=async()=>{try{localStorage.setItem('tok',$('tok').value)}catch(e){}
+try{const cfg={limit:+$('lim').value,keywords:$('kw').value.split('\n').map(s=>s.trim()).filter(Boolean),schedule_ist:$('sc').value.split(',').map(s=>s.trim()).filter(Boolean),locations:JSON.parse($('lc').value)};
+const cur=await(await fetch(api+'/contents/docs/config.json',{headers:H()})).json();
+const r=await fetch(api+'/contents/docs/config.json',{method:'PUT',headers:H(),body:JSON.stringify({message:'Update settings',sha:cur.sha,content:btoa(unescape(encodeURIComponent(JSON.stringify(cfg,null,2))))})});
+say(r.ok?'Saved ✔':'Failed ('+r.status+') – check token')}catch(e){say('Error: '+e.message)}};
+$('run').onclick=async()=>{const r=await fetch(api+'/actions/workflows/crawl.yml/dispatches',{method:'POST',headers:H(),body:JSON.stringify({ref:'main',inputs:{force:'true'}})});say(r.ok?'Started ✔ – refresh in ~3 min':'Failed ('+r.status+') – check token')};
+</script></body></html>
