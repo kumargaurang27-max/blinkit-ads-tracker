@@ -13,7 +13,9 @@ button,.btn{background:var(--ac);color:#fff;border:0;cursor:pointer;text-decorat
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.bar input,.bar select{flex:1;min-width:130px}
 .tw{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--bd);white-space:nowrap}td.t{white-space:normal;min-width:220px}th{color:var(--mu);font-size:12px;text-transform:uppercase}
 .tabs button{background:transparent;color:var(--tx);border:1px solid var(--bd)}.tabs button.on{background:var(--ac);color:#fff}
-label{display:block;margin:10px 0 4px;color:var(--mu);font-size:13px}textarea{width:100%;min-height:110px;font-family:monospace}.hide{display:none}#msg{color:var(--mu);margin-left:8px}
+label.f{display:block;margin:12px 0 4px;color:var(--mu);font-size:13px}textarea{width:100%;min-height:110px;font-family:monospace}.hide{display:none}#msg{color:var(--mu);margin-left:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips label{display:block;border:1px solid var(--bd);border-radius:20px;padding:7px 13px;font-size:14px;cursor:pointer}.chips label.on{background:var(--ac);color:#fff;border-color:var(--ac)}.chips input{display:none}
+a{color:var(--ac)}
 </style></head><body>
 <header><div><h1>🛒 Blinkit Ads Tracker</h1><small id="ran">Loading…</small></div>
 <a class="btn g" href="data/blinkit_ads.xlsx" download>⬇ Download Excel</a></header>
@@ -23,16 +25,17 @@ label{display:block;margin:10px 0 4px;color:var(--mu);font-size:13px}textarea{wi
 <div class="card"><div class="bar"><input id="q" placeholder="Search brand or product…"><select id="loc"><option value="">All locations</option></select><select id="br"><option value="">All brands</option></select></div>
 <div class="tw"><table><thead><tr><th>Location</th><th>Keyword</th><th>#</th><th>Brand</th><th>Title</th><th>Price</th><th>Pack</th></tr></thead><tbody id="tb"></tbody></table></div></div></section>
 <section id="s" class="hide"><div class="card"><b>Crawl settings</b>
-<label>Listings per location (limit)</label><input id="lim" type="number" min="1">
-<label>Keywords (one per line)</label><textarea id="kw"></textarea>
-<label>Daily run times, IST (comma separated, e.g. 09:00, 21:00)</label><input id="sc" style="width:100%">
-<label>Locations (JSON: name, lat, lon)</label><textarea id="lc"></textarea>
-<label>GitHub token (owner only; stays in this browser)</label><input id="tok" type="password" style="width:100%">
+<label class="f">Listings per location (limit)</label><input id="lim" type="number" min="1">
+<label class="f">Keywords (one per line)</label><textarea id="kw"></textarea>
+<label class="f">Daily run times, IST (comma separated, e.g. 09:00, 21:00)</label><input id="sc" style="width:100%">
+<label class="f">Locations (tap to select)</label><div class="chips" id="lc"></div>
+<label class="f">GitHub token (owner only; stays in this browser) · <a href="https://github.com/settings/personal-access-tokens/new" target="_blank">Create one</a></label><input id="tok" type="password" style="width:100%">
 <p><button id="save">Save settings</button> <button id="run">▶ Run now</button><span id="msg"></span></p>
 <small style="color:var(--mu)">Scheduled runs happen on GitHub's servers, even when your computer is off. Anyone can view results; only a token holder can change settings.</small></div></section>
 </main>
 <script>
-const $=id=>document.getElementById(id);let D=[],C={};
+const $=id=>document.getElementById(id);let D=[],ALL=[];
+const CITIES=[["Delhi (Connaught Place)",28.6315,77.2167],["Gurugram",28.4595,77.0266],["Noida",28.5355,77.391],["Mumbai (Andheri)",19.1136,72.8697],["Pune (Kothrud)",18.5074,73.8077],["Bengaluru (Koramangala)",12.9352,77.6245],["Hyderabad (Gachibowli)",17.4401,78.3489],["Chennai (T Nagar)",13.0418,80.2341],["Kolkata (Salt Lake)",22.5867,88.4172],["Ahmedabad",23.0225,72.5714],["Jaipur",26.9124,75.7873],["Lucknow",26.8467,80.9462],["Chandigarh",30.7333,76.7794],["Indore",22.7196,75.8577]].map(c=>({name:c[0],lat:c[1],lon:c[2]}));
 const owner=location.hostname.split('.')[0],repo=location.pathname.split('/')[1]||'';
 const api=`https://api.github.com/repos/${owner}/${repo}`;
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x==b));$('r').classList.toggle('hide',b.dataset.t!='r');$('s').classList.toggle('hide',b.dataset.t!='s')});
@@ -45,12 +48,16 @@ $('tb').innerHTML=f.map(r=>`<tr><td>${esc(r.location)}</td><td>${esc(r.keyword)}
 const cnt={};f.forEach(r=>cnt[r.brand]=(cnt[r.brand]||0)+1);const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
 $('k1').textContent=f.length;$('k2').textContent=Object.keys(cnt).length;$('k3').textContent=new Set(f.map(r=>r.location)).size;$('k4').textContent=top?top[0]:'–'}
 ['q','loc','br'].forEach(i=>$(i).oninput=render);
+function drawChips(selected){$('lc').innerHTML=ALL.map((c,i)=>`<label class="${selected.has(c.name)?'on':''}"><input type="checkbox" data-i="${i}" ${selected.has(c.name)?'checked':''}>${esc(c.name)}</label>`).join('');
+$('lc').querySelectorAll('input').forEach(x=>x.onchange=()=>x.parentElement.classList.toggle('on',x.checked))}
 fetch('data/latest.json?t='+Date.now()).then(r=>r.json()).then(j=>{D=j.rows;$('ran').textContent=j.ran_at?'Last crawl: '+new Date(j.ran_at).toLocaleString():'No crawl yet';fill($('loc'),D.map(r=>r.location),'All locations');fill($('br'),D.map(r=>r.brand),'All brands');render()});
-fetch('config.json?t='+Date.now()).then(r=>r.json()).then(c=>{C=c;$('lim').value=c.limit;$('kw').value=c.keywords.join('\n');$('sc').value=c.schedule_ist.join(', ');$('lc').value=JSON.stringify(c.locations,null,1)});
+fetch('config.json?t='+Date.now()).then(r=>r.json()).then(c=>{$('lim').value=c.limit;$('kw').value=c.keywords.join('\n');$('sc').value=c.schedule_ist.join(', ');
+ALL=[...CITIES];c.locations.forEach(l=>{if(!ALL.some(x=>x.name==l.name))ALL.push(l)});drawChips(new Set(c.locations.map(l=>l.name)))});
 const H=()=>({Authorization:'Bearer '+$('tok').value.trim(),Accept:'application/vnd.github+json'});
 const say=t=>$('msg').textContent=t;
 $('save').onclick=async()=>{try{localStorage.setItem('tok',$('tok').value)}catch(e){}
-try{const cfg={limit:+$('lim').value,keywords:$('kw').value.split('\n').map(s=>s.trim()).filter(Boolean),schedule_ist:$('sc').value.split(',').map(s=>s.trim()).filter(Boolean),locations:JSON.parse($('lc').value)};
+try{const locs=[...$('lc').querySelectorAll('input:checked')].map(x=>ALL[+x.dataset.i]);if(!locs.length)return say('Select at least one location');
+const cfg={limit:+$('lim').value,keywords:$('kw').value.split('\n').map(s=>s.trim()).filter(Boolean),schedule_ist:$('sc').value.split(',').map(s=>s.trim()).filter(Boolean),locations:locs};
 const cur=await(await fetch(api+'/contents/docs/config.json',{headers:H()})).json();
 const r=await fetch(api+'/contents/docs/config.json',{method:'PUT',headers:H(),body:JSON.stringify({message:'Update settings',sha:cur.sha,content:btoa(unescape(encodeURIComponent(JSON.stringify(cfg,null,2))))})});
 say(r.ok?'Saved ✔':'Failed ('+r.status+') – check token')}catch(e){say('Error: '+e.message)}};
