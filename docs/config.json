@@ -1,0 +1,10 @@
+{
+  "limit": 50,
+  "keywords": ["milk", "chips", "cold drink", "shampoo", "biscuits"],
+  "schedule_ist": ["09:00", "21:00"],
+  "locations": [
+    {"name": "Gurugram", "lat": 28.4595, "lon": 77.0266},
+    {"name": "Mumbai (Andheri)", "lat": 19.1136, "lon": 72.8697},
+    {"name": "Bengaluru (Koramangala)", "lat": 12.9352, "lon": 77.6245}
+  ]
+}
