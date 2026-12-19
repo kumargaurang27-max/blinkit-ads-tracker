@@ -1,0 +1,94 @@
+{
+ "ran_at": "2026-12-19T16:07:36+05:30",
+ "rows": [],
+ "debug": [
+  {
+   "location": "Gurugram",
+   "keyword": "home",
+   "http_status": 403,
+   "title": "Just a moment...",
+   "page_text": "access denied  sorry, you have been blocked!        The page you are trying to access has blocked you, your recent actions performed on the website might have l",
+   "resp": 4,
+   "json": 0,
+   "prod": 0,
+   "ads": 0
+  },
+  {
+   "location": "Gurugram",
+   "keyword": "milk",
+   "http_status": 403,
+   "title": "Just a moment...",
+   "page_text": "access denied  sorry, you have been blocked!        The page you are trying to access has blocked you, your recent actions performed on the website might have l",
+   "resp": 4,
+   "json": 0,
+   "prod": 0,
+   "ads": 0
+  },
+  {
+   "location": "Gurugram",
+   "keyword": "chips",
+   "http_status": 403,
+   "title": "Just a moment...",
+   "page_text": "access denied  sorry, you have been blocked!        The page you are trying to access has blocked you, your recent actions performed on the website might have l",
+   "resp": 4,
+   "json": 0,
+   "prod": 0,
+   "ads": 0
+  },
+  {
+   "location": "Gurugram",
+   "keyword": "hair oil",
+   "http_status": 403,
+   "title": "Just a moment...",
+   "page_text": "access denied  sorry, you have been blocked!        The page you are trying to access has blocked you, your recent actions performed on the website might have l",
+   "resp": 4,
+   "json": 0,
+   "prod": 0,
+   "ads": 0
+  },
+  {
+   "location": "Delhi",
+   "keyword": "home",
+   "http_status": 403,
+   "title": "Just a moment...",
+   "page_text": "access denied  sorry, you have been blocked!        The page you are trying to access has blocked you, your recent actions performed on the website might have l",
+   "resp": 4,
+   "json": 0,
+   "prod": 0,
+   "ads": 0
+  },
+  {
+   "location": "Delhi",
+   "keyword": "milk",
+   "http_status": 403,
+   "title": "Just a moment...",
+   "page_text": "access denied  sorry, you have been blocked!        The page you are trying to access has blocked you, your recent actions performed on the website might have l",
+   "resp": 4,
+   "json": 0,
+   "prod": 0,
+   "ads": 0
+  },
+  {
+   "location": "Delhi",
+   "keyword": "chips",
+   "http_status": 403,
+   "title": "Just a moment...",
+   "page_text": "access denied  sorry, you have been blocked!        The page you are trying to access has blocked you, your recent actions performed on the website might have l",
+   "resp": 4,
+   "json": 0,
+   "prod": 0,
+   "ads": 0
+  },
+  {
+   "location": "Delhi",
+   "keyword": "hair oil",
+   "http_status": 403,
+   "title": "Just a moment...",
+   "page_text": "access denied  sorry, you have been blocked!        The page you are trying to access has blocked you, your recent actions performed on the website might have l",
+   "resp": 4,
+   "json": 0,
+   "prod": 0,
+   "ads": 0
+  }
+ ]
+}
