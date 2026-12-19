@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 20
     defaults:
       run:
-        shell: bash
+        shell: powershell
     steps:
       - uses: actions/checkout@v4
       - name: Run crawl
@@ -26,19 +26,31 @@ jobs:
           CFG_JSON: ${{ github.event.inputs.cfg }}
           HEADED: "1"
           BROWSER_CHANNEL: chrome
+          PYTHONUTF8: "1"
         run: |
-          if [ -n "$JOB" ]; then echo "$CFG_JSON" > docs/config.json; fi
+          $ErrorActionPreference = 'Continue'
+          if ($env:JOB) { python -c "import os;open('docs/config.json','w',encoding='utf-8').write(os.environ['CFG_JSON'])" }
           python crawler/crawl.py
-          if [ -n "$JOB" ] && [ -f docs/data/blinkit_ads.xlsx ]; then
-            mkdir -p docs/data/jobs
-            mv docs/data/latest.json "docs/data/jobs/$JOB.json"
-            mv docs/data/blinkit_ads.xlsx "docs/data/jobs/$JOB.xlsx"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if ($env:JOB -and (Test-Path docs/data/blinkit_ads.xlsx)) {
+            New-Item -ItemType Directory -Force docs/data/jobs | Out-Null
+            Move-Item docs/data/latest.json "docs/data/jobs/$($env:JOB).json" -Force
+            Move-Item docs/data/blinkit_ads.xlsx "docs/data/jobs/$($env:JOB).xlsx" -Force
             git checkout docs/config.json docs/data/latest.json
-          fi
+          }
+          exit 0
       - name: Save results
         run: |
-          git config user.name "bot"; git config user.email "bot@users.noreply.github.com"
-          git checkout docs/config.json 2>/dev/null || true
+          $ErrorActionPreference = 'Continue'
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git checkout docs/config.json 2>$null
           git add -A docs/data
-          git commit -m "Update ads data" || exit 0
-          for i in 1 2 3 4 5; do git pull --rebase && git push && break; sleep 6; done
+          git commit -m "Update ads data"
+          if ($LASTEXITCODE -ne 0) { exit 0 }
+          for ($i = 0; $i -lt 5; $i++) {
+            git pull --rebase
+            if ($LASTEXITCODE -eq 0) { git push; if ($LASTEXITCODE -eq 0) { break } }
+            Start-Sleep 6
+          }
+          exit 0
