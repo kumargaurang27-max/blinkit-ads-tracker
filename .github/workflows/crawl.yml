@@ -12,19 +12,20 @@ concurrency:
   cancel-in-progress: false
 jobs:
   crawl:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: self-hosted
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.12"}
-      - run: pip install -r requirements.txt && playwright install --with-deps chromium
       - name: Run crawl
         env:
           FORCE: ${{ github.event.inputs.force }}
-          PROXY: ${{ secrets.PROXY }}
           JOB: ${{ github.event.inputs.job }}
           CFG_JSON: ${{ github.event.inputs.cfg }}
+          HEADED: "1"
+          BROWSER_CHANNEL: chrome
         run: |
           if [ -n "$JOB" ]; then echo "$CFG_JSON" > docs/config.json; fi
           python crawler/crawl.py
@@ -33,7 +34,6 @@ jobs:
             mv docs/data/latest.json "docs/data/jobs/$JOB.json"
             mv docs/data/blinkit_ads.xlsx "docs/data/jobs/$JOB.xlsx"
             git checkout docs/config.json docs/data/latest.json
-            ls -t docs/data/jobs/*.json | tail -n +41 | while read f; do rm -f "$f" "${f%.json}.xlsx"; done
           fi
       - name: Save results
         run: |
