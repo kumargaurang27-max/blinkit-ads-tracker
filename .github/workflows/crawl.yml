@@ -13,6 +13,7 @@ concurrency:
 jobs:
   crawl:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -27,11 +28,10 @@ jobs:
         run: |
           if [ -n "$JOB" ]; then echo "$CFG_JSON" > docs/config.json; fi
           python crawler/crawl.py
-          if [ -n "$JOB" ]; then
+          if [ -n "$JOB" ] && [ -f docs/data/blinkit_ads.xlsx ]; then
             mkdir -p docs/data/jobs
             mv docs/data/latest.json "docs/data/jobs/$JOB.json"
             mv docs/data/blinkit_ads.xlsx "docs/data/jobs/$JOB.xlsx"
-            rm -rf docs/data/history
             git checkout docs/config.json docs/data/latest.json
             ls -t docs/data/jobs/*.json | tail -n +41 | while read f; do rm -f "$f" "${f%.json}.xlsx"; done
           fi
