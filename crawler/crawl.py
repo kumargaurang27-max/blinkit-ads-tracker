@@ -42,14 +42,14 @@ def walk(o, out, ctx=False):
         for v in o: walk(v, out, ctx)
 
 def crawl_location(b, loc, dbg):
-    ctx = b.new_context(viewport={"width": 412, "height": 915}, is_mobile=True, user_agent=UA, locale="en-IN",
+    ctx = b.new_context(**({} if os.getenv("HEADED") == "1" else {"viewport": {"width": 412, "height": 915}, "is_mobile": True, "user_agent": UA}), locale="en-IN",
                         timezone_id="Asia/Kolkata", permissions=["geolocation"],
                         geolocation={"latitude": loc["lat"], "longitude": loc["lon"]})
     ctx.add_cookies([{"name": n, "value": str(v), "domain": ".blinkit.com", "path": "/"}
                      for n, v in [("gr_1_lat", loc["lat"]), ("gr_1_lon", loc["lon"]), ("gr_1_locality", loc["name"])]])
     def hdr(route):
         r = route.request
-        if r.resource_type in ("image", "media", "font"): return route.abort()
+        if r.resource_type in ("image", "media", "font") and os.getenv("HEADED") != "1": return route.abort()
         h = r.headers
         if r.resource_type in ("xhr", "fetch"): h = {**h, "lat": str(loc["lat"]), "lon": str(loc["lon"])}
         route.continue_(headers=h)
@@ -104,7 +104,7 @@ def main():
     all_rows, dbg = [], []
     with sync_playwright() as p:
         proxy = {"server": os.environ["PROXY"]} if os.getenv("PROXY") else None
-        b = p.chromium.launch(headless=True, proxy=proxy, args=["--disable-blink-features=AutomationControlled"])
+        b = p.chromium.launch(headless=os.getenv("HEADED") != "1", channel=os.getenv("BROWSER_CHANNEL") or None, proxy=proxy, args=["--disable-blink-features=AutomationControlled"])
         for loc in CFG["locations"]: all_rows += crawl_location(b, loc, dbg)
         b.close()
     ran = dt.datetime.now(IST).isoformat(timespec="seconds")
